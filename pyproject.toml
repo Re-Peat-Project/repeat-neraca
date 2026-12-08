@@ -18,6 +18,8 @@ neraca = ["rasterio", "geopandas", "pandas", "pyproj", "shapely"]
 sitmat = ["repeat-common", "geopandas"]
 # Earth Engine fetch and the batch runner (repeat_common.fetch_gee_balance, repeat_neraca.batch); needs `earthengine authenticate` and EE_PROJECT
 gee = ["repeat-common[gee]", "geopandas"]
+# emulator of the groundwater model (repeat_neraca.emulator, docs/emulator.md)
+emulator = ["lightgbm", "scipy", "pandas"]
 all = ["repeat-neraca[neraca,sitmat,gee]"]
 
 [project.scripts]

@@ -122,17 +122,22 @@ def run(inputs: Path, out: Path, rain: str, ets: list[str], reg: Registry, rain_
     icpt = interception(lc, reg)
     c = float(reg["runoff_coefficient"])
     P, npx_p = monthly(product_file(inputs, rain))
-    Es = {}
+    Es, npx = {}, {}
+    for et in ets:
+        Es[et], npx[et] = monthly(product_file(inputs, et))
+    # a unit with no value of a product over the whole record holds no pixel of its grid (a sliver smaller than a pixel): left out
+    no_px = sorted(u for u in P.columns if P[u].isna().all() or any(u in E.columns and E[u].isna().all() for E in Es.values()))
+    P = P.drop(columns=no_px)
+    Es = {et: E.drop(columns=no_px, errors="ignore") for et, E in Es.items()}
     if rain_mode == "khg":           # one rain series for every unit: the area-weighted KHG mean of the month
         w = lc.set_index("unit_id")["area_km2"].reindex(P.columns)
         P = pd.DataFrame(np.repeat(((P * w).sum(axis=1, min_count=1) / P.notna().mul(w).sum(axis=1)).values[:, None], P.shape[1], axis=1),
                          index=P.index, columns=P.columns).where(P.notna().all(axis=1), axis=0)
     elif rain_mode != "unit":
         raise ValueError(f"rain_mode must be unit or khg (got {rain_mode})")
-    wbs, npx, pme = {}, {}, {}
+    wbs, pme = {}, {}
     for et in ets:
-        E, npx[et] = monthly(product_file(inputs, et))
-        Es[et] = E
+        E = Es[et]
         wbs[et] = wb_monthly(P, E, icpt, c)
         pme[et] = wb_monthly(P, E, icpt * 0, 0.0)
     # years complete for every source, so the sources are compared on the same months
@@ -211,9 +216,11 @@ def run(inputs: Path, out: Path, rain: str, ets: list[str], reg: Registry, rain_
         L.append(f"| {y} | " + " | ".join("" if not np.isfinite(v) else f"{v:.0f}" for v in vals) + f" | {sum(v < 0 for v in vals if np.isfinite(v))} |")
     L += ["", "Pixels per sub-KHG (mean valid count, own grid): " + "; ".join(
         f"{p} {t[f'n_px_{p}'].min():.0f}-{t[f'n_px_{p}'].max():.0f}" for p in [rain, *ets]) + "."]
+    if no_px:
+        L += ["", f"Left out, no pixel of a product over the whole record (units smaller than its grid): {', '.join(no_px)}."]
     text = "\n".join(L) + "\n"
     (out / "neraca_balance.md").write_text(text, encoding="utf-8")
-    return {"years": years, "stable_ok": int(ok) if len(t) >= 5 else None, "et_rho": et_rho, "thresholds": (q_one, q_med), "median_year_rho": med, "source_rho": src_rho, "text": text}
+    return {"years": years, "stable_ok": int(ok) if len(t) >= 5 else None, "et_rho": et_rho, "thresholds": (q_one, q_med), "median_year_rho": med, "source_rho": src_rho, "units_no_pixel": no_px, "text": text}
 
 
 def main(argv=None):

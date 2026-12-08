@@ -107,6 +107,10 @@ def forcing(kf: Path, start: str, end: str, rain: str, et: str, fetch: bool) -> 
     if any(s is None or s.isna().any() for s in out.values()):
         if not fetch:
             raise SystemExit(f"forcing in {d} does not cover {start} to {end}; rerun with --fetch")
+        if "pardig" in (rain, et):
+            raise SystemExit(f"PARDIG rain is not fetched here: write {d / 'balance_pardig_dekad.csv'} first with "
+                             f"python -m repeat_common.fetch_pardig --khg <khg.gpkg> --start {start} --end {end} --out <daily.csv> "
+                             f"--dekad-out {d / 'balance_pardig_dekad.csv'} (needs Earth Engine from 2026)")
         from repeat_common import fetch_gee_balance as FG
         fs, fe = dekad_start(pd.Timestamp(start)).date().isoformat(), dekad_start(pd.Timestamp(end), up=True).date().isoformat()
         FG.main(["--khg", str(kf.name.split("_")[0]), "--whole-khg", "--products", f"{rain},{et}", "--start", fs, "--end", fe,
@@ -210,6 +214,33 @@ def managed_targets(kf: Path, khg, kinds, mode: str, stn, levels: pd.Series | No
                     "managed_target_mode": str(mode), "concession_stations_outside_licences": unplaced}, t
 
 
+FORTY_CLASSES = {"primary": 0, "nat_regen": 1, "planted": 2, "plantation": 3, "tree_crop": 4, "other": 5}
+
+
+def forty_managed(path: str, khg, classes, min_share: float = 0.5) -> tuple[np.ndarray, dict]:
+    """Model cells where at least `min_share` of the 10 m ForTy 2020 pixels have one of `classes` as their most likely class.
+
+    ForTy (repeat_common.fetch_forest_type): five uint8 bands of quantized probability (0-250) in the order primary, naturally
+    regenerating, planted, plantation, tree crops; other land = 250 - their sum. The argmax class is taken per 10 m pixel and
+    the share of the chosen classes is averaged onto the model grid (Resampling.average)."""
+    import rasterio
+    from rasterio.warp import Resampling, reproject
+    with rasterio.open(path) as src:
+        b = src.read().astype("int16")
+        nod = src.nodata
+        valid = b.sum(axis=0) > 0 if nod is None else (b != nod).all(axis=0)
+        other = np.clip(250 - b.sum(axis=0), 0, 250)
+        cls = np.argmax(np.concatenate([b, other[None]], axis=0), axis=0)
+        idx = [FORTY_CLASSES[c] for c in classes]
+        m = np.where(valid, np.isin(cls, idx).astype("float32"), np.nan)
+        share = np.full(khg.shape, np.nan, "float32")
+        reproject(m, share, src_transform=src.transform, src_crs=src.crs, dst_transform=khg.transform, dst_crs=khg.crs,
+                  resampling=Resampling.average, src_nodata=np.nan, dst_nodata=np.nan)
+    sel = (share >= min_share) & khg.domain
+    return sel, {"forty": str(path), "forty_classes": list(classes), "forty_min_share": min_share,
+                 "forty_share_of_khg": float(sel[khg.domain].mean())}
+
+
 def pump_gpkg(kf: Path, dem: str, layer: str) -> tuple[Path, str]:
     """repeat-pump's GeoPackage holding `layer`: the variant's own run first, then any variant (block reaches are relative to the land)."""
     import pyogrio
@@ -226,7 +257,9 @@ def source(arg: str, kf: Path, dem: str, layer: str):
     if arg == "pump":
         f, rel = pump_gpkg(kf, dem, layer)
         return gpd.read_file(f, layer=layer), f"{rel}, layer {layer}"
-    path, _, lyr = arg.partition(":")
+    path, lyr = arg, ""
+    if not Path(arg).exists() and ":" in arg:                       # path:layer; a Windows drive letter (D:/...) is not a layer
+        path, _, lyr = arg.rpartition(":")
     return gpd.read_file(path, layer=lyr or None), arg
 
 
@@ -298,6 +331,45 @@ def write_tif(path: Path, a: np.ndarray, khg) -> None:
         dst.write(np.where(np.isfinite(a), a, -9999.0).astype("float32"), 1)
 
 
+def cell_inputs(khg, b, fixed, held, lk) -> dict:
+    """The per-cell inputs of a run on the domain cells in row-major order (`rows`, `cols`), as used by the emulator. Canal level: the
+    level below the surface the leaky canal in the cell exchanges with (blocks included, D29), NaN in cells without a canal; fixed canal
+    cells are flagged in `fixed`."""
+    dom = khg.domain
+    rows, cols = np.nonzero(dom)
+    cell = lambda a: np.asarray(a)[dom]
+    return {"rows": rows.astype("int32"), "cols": cols.astype("int32"),
+            "shape": np.array(khg.shape), "dx": np.array(khg.dx), "transform": np.array(tuple(khg.transform)[:6]), "crs": np.array(str(khg.crs)),
+            "surface_m": cell(khg.surface).astype("float32"), "peat_depth_m": cell(khg.peat_depth).astype("float32"),
+            "fixed": cell(fixed), "boundary": cell(khg.boundary & dom),
+            "managed": cell(b.managed) if b.managed is not None else np.zeros(rows.size, bool),
+            "held": cell(held) if held is not None else np.zeros(rows.size, bool),
+            "canal_depth_m": cell(lk["depth"]).astype("float32") if lk is not None else np.full(rows.size, np.nan, "float32"),
+            "canal_length_m": cell(sum(b.leak_length.values())).astype("float32") if lk is not None else np.zeros(rows.size, "float32"),
+            "canal_class": np.select([cell(khg.canal[c]) for c in ("primary", "secondary", "tertiary")], [1, 2, 3], 0).astype("int8"),
+            "unit": cell(khg.units).astype("int32") if khg.units is not None else np.full(rows.size, -1, "int32")}
+
+
+def save_daily(path: Path, khg, b, r: dict, dates, p_mm, et_mm) -> None:
+    """The water table of every domain cell on every day (int16 cm, positive down) and the per-cell inputs that shaped it, one file per run.
+    Rows of `depth_cm` are days, columns the domain cells (see cell_inputs)."""
+    d = {"depth_cm": r["daily_depth_cm"], "dates": np.array([str(x.date()) for x in dates]), "P_mm": np.asarray(p_mm, "float32"),
+         "ET_mm": np.asarray(et_mm, "float32"), **cell_inputs(khg, b, r["fixed"], r["held"], r["leak"])}
+    np.savez_compressed(path, **d)
+
+
+def save_inputs(path: Path, khg, b) -> dict:
+    """`--inputs-only`: the per-cell inputs exactly as a run would build them (the boundary's fixed cells, managed cells held, leaky canal
+    levels), without weather and without solving. The emulator predicts from this file (`emulator predict --like <run dir>`)."""
+    fixed, _, _ = b.heads(khg)
+    target = b.managed_target
+    held = None if target is None else (khg.domain & ~fixed & np.isfinite(target))
+    lk = None if b.leak_length is None else b.leak(khg, fixed)
+    d = cell_inputs(khg, b, fixed, held, lk)
+    np.savez_compressed(path, **d)
+    return d
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--khg", required=True, help="KHG name or code")
@@ -309,7 +381,8 @@ def main(argv=None):
     ap.add_argument("--drawdown", default=None, help="canal level below the surface, m: one value, or per class (default: registry canal_drawdown)")
     ap.add_argument("--edge-stage", type=float, default=None, help="edge ring level below the surface, m (default: registry river_stage_below_edge)")
     ap.add_argument("--h0", type=float, default=0.0, help="initial water table below the surface, m")
-    ap.add_argument("--rain", default="chirps")
+    ap.add_argument("--rain", default="chirps", help="rain product of the dekad tables: chirps (default) or pardig "
+                    "(balance_pardig_dekad.csv, written by repeat_common.fetch_pardig --dekad-out)")
     ap.add_argument("--et", default="mod16")
     ap.add_argument("--fetch", action="store_true", help="fetch missing forcing from Earth Engine")
     ap.add_argument("--drawdown-managed", default=None,
@@ -335,6 +408,11 @@ def main(argv=None):
                     help="pumping of a scenario: 'pump' (the sub-KHG of repeat-pump's interventions layer that receive water), or a GeoPackage "
                          "path[:layer] of polygons; the land is held at --supply-target like managed land, and the water it takes is the pumping need")
     ap.add_argument("--supply-target", type=float, default=REGULATORY_TARGET_M, help="water table held where water is supplied, m below the surface")
+    ap.add_argument("--managed-forty", default=None,
+                    help="also hold land outside the licences at --forty-target where ForTy 2020 says these classes (comma separated, "
+                         "e.g. tree_crop,plantation); needs --managed-target and --forty")
+    ap.add_argument("--forty", default=None, help="ForTy 2020 raster of the KHG (repeat_common.fetch_forest_type)")
+    ap.add_argument("--forty-target", type=float, default=0.6, help="target water table (m below the surface) of the ForTy managed land")
     ap.add_argument("--managed-licences", default=",".join(MANAGED_LICENCES),
                     help="IZIN_USAHA values of the licence layer that count as managed land (plantations with water management)")
     ap.add_argument("--et-stress", choices=["none", "drained", "natural"], default="none",
@@ -347,6 +425,10 @@ def main(argv=None):
     ap.add_argument("--screen-stations", action="store_true",
                     help="score stations on the screened record (fieldcheck.screen: restarts after gaps, settling days, stuck loggers left out; D21)")
     ap.add_argument("--log-ponding", action="store_true", help="also write model_ponded.csv: water the solver removes above the surface, per day (diagnostic)")
+    ap.add_argument("--inputs-only", action="store_true", help="write model_inputs.npz (the per-cell inputs the run would use) and stop: "
+                    "no weather is read or fetched and nothing is solved; for the emulator on a KHG without model runs (docs/emulator.md)")
+    ap.add_argument("--save-daily", action="store_true", help="also write model_daily.npz: the water table of every cell on every day with the "
+                    "static inputs per cell (surface, peat depth, canal level, managed land), the training data of the emulator (docs/emulator.md)")
     ap.add_argument("--supply-cap", default=None, help="water management adds at most this much to each managed cell (mm), so a cell that has used it falls "
                     "with the water table (D22): a number (over --season), or `deficit` (the station-based deficit and its period from runs/deficit/neraca_khg.csv; "
                     "the supply check of the gate is then not testable, since the cap is taken from it), or `climate` (the shortfall of the run over the KHG's own dry window, "
@@ -374,8 +456,8 @@ def main(argv=None):
     if a.supply != "none":
         tag += f"_sup{a.supply_target:g}"
     leak = a.canal_cells == "leak" or a.canal_store
-    if leak and ddm:
-        raise SystemExit("--canal-cells leak and --canal-store need --managed-target, not --drawdown-managed")
+    if a.canal_store and ddm:
+        raise SystemExit("--canal-store needs --managed-target, not --drawdown-managed")
     if leak:
         tag += "_lk"
     if a.canal_store:
@@ -393,9 +475,13 @@ def main(argv=None):
     cfg, notes = khg_config(kf, a.dem)
     khg = G.load(cfg, a.res)
     depth_sources = depth_fallback(kf, khg) if a.depth_fallback == "bbsdlp" else None
-    f = forcing(kf, a.start, a.end, a.rain, a.et, a.fetch)
-    net = (f.P_mm - f.ET_mm).values / 1000.0
-    dates = f.index
+    if a.inputs_only:                                            # no weather: the dates only serve the code below, nothing is solved
+        f, net = None, None
+        dates = pd.date_range(a.start, pd.Timestamp(a.end) - pd.Timedelta(days=1), freq="D")
+    else:
+        f = forcing(kf, a.start, a.end, a.rain, a.et, a.fetch)
+        net = (f.P_mm - f.ET_mm).values / 1000.0
+        dates = f.index
 
     fp = kf / "00_inputs" / "field_wtd.csv"
     pts = None
@@ -424,6 +510,13 @@ def main(argv=None):
         if a.managed_target == "stations-loo" and levels is None:
             raise SystemExit("--managed-target stations-loo needs station files")
         target, mnotes, targets = managed_targets(kf, khg, kinds, a.managed_target, stn, levels)
+        if a.managed_forty:
+            fsel, fnotes = forty_managed(a.forty, khg, [c.strip() for c in a.managed_forty.split(",")])
+            add = fsel & ~np.isfinite(target)
+            target = np.where(add, float(a.forty_target), target)
+            mnotes.update({**fnotes, "forty_added_share_of_khg": float(add[khg.domain].mean()), "forty_target_m": float(a.forty_target),
+                           "managed_share_of_khg": float(np.isfinite(target)[khg.domain].mean())})
+            log(f"ForTy managed land outside the licences: {100 * add[khg.domain].mean():.1f}% of the KHG held at {a.forty_target} m")
         managed = np.isfinite(target)
         targets.to_csv(out / "managed_targets.csv", index=False, float_format="%.3f")
     blocks, snotes = None, {}
@@ -447,6 +540,15 @@ def main(argv=None):
         b.leak_length = G.canal_length(cfg, khg)
         b.store = SIM.CanalStore(CANAL_WIDTH_M, CANAL_BED_M, a.canal_tau) if a.canal_store else None
     table = PeatTable.named(a.peat_table)
+    if a.inputs_only:
+        d = save_inputs(out / "model_inputs.npz", khg, b)
+        cfgj = {"khg": kf.name, "dem": a.dem, "res": a.res, "start": a.start, "end": a.end, "season": a.season or "06-01,09-30",
+                "peat_table": a.peat_table, "drawdown": dd, "drawdown_managed": ddm, "canal_cells": a.canal_cells,
+                "blocks": a.blocks, "existing_blocks": a.existing_blocks, "inputs_only": True, "notes": {**notes, **mnotes},
+                "inputs": None if depth_sources is None else str(depth_sources)[:200]}
+        (out / "run_config.json").write_text(json.dumps(cfgj, indent=1, default=str), encoding="utf-8")
+        log(f"inputs only: {out / 'model_inputs.npz'} ({d['rows'].size} domain cells, {khg.shape}, {a.res:g} m); no weather, not solved")
+        return
     log(f"{kf.name} {a.dem} {a.res:g} m, {khg.shape}, {len(dates)} days, peat table {a.peat_table}, drawdown {dd}, edge {edge:g} m")
     n_pts = 0 if pts is None else len(pts)
     rows = np.concatenate([[] if pts is None else pts.row.values, [] if stn is None else stn.row.values]).astype(int)
@@ -486,7 +588,9 @@ def main(argv=None):
             a.season = "06-01,09-30"
     r = SIM.run(khg, net, table, b, a.h0, points=(rows, cols) if len(rows) else None, keep_days=window, log=log, season_days=season,
                 rain_m_day=f.P_mm.values / 1000.0, et_m_day=f.ET_mm.values / 1000.0, et_stress=stress, peat_base=a.peat_base,
-                log_ponding=a.log_ponding, supply_cap_mm=cap_mm, supply_cap_days=cap_days)
+                log_ponding=a.log_ponding, supply_cap_mm=cap_mm, supply_cap_days=cap_days, daily=a.save_daily)
+    if a.save_daily:
+        save_daily(out / "model_daily.npz", khg, b, r, dates, f.P_mm.values, f.ET_mm.values)
     sampled = None if r["points"] is None else -100 * r["points"]          # days x samples, cm positive down
 
     s = r["series"]

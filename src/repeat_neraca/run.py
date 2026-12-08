@@ -49,6 +49,8 @@ def main(argv=None):
     ap.add_argument("--res", type=float, default=None, help="grid resolution in m for tier 2 (default: registry neraca_grid_res_m)")
     ap.add_argument("--forcing", choices=["auto", "file", "direct"], default="auto",
                     help="rain and evaporation from forcing_daily.csv (file), read through repeat-common (direct), or direct when the config has a forcing_direct block (auto)")
+    ap.add_argument("--rain", choices=["era5", "pardig"], default=None,
+                    help="rain of the forcing: ERA5 (default) or PARDIG (Google DeepMind, 0.1 degree; see groundwater/forcing.py); overrides `rain:` in the config")
     ap.add_argument("--peat-table", default="urzainki2020", choices=["urzainki2020", "tropical-small", "tropical-large"],
                     help="storage and transmissivity of the peat: the boreal-curve table of this repository (default) or the tropical exponential set of Urzainki et al. 2023 (small or large conductivity)")
     ap.add_argument("--registry", default=None, help="registry file (default: the registry in the package, repeat_neraca/parameters.yaml)")
@@ -66,17 +68,19 @@ def main(argv=None):
     res = a.res or reg["neraca_grid_res_m"]
     kmults = [float(x) for x in a.k_multiplier.split(",")]
 
-    f, forcing_route = FR.read_forcing(cfg, inputs_dir, a.forcing)
-    print(f"forcing: {forcing_route}")
+    rain = a.rain or cfg.get("rain", "era5")
+    rain_col = FR.RAIN_COLUMNS[rain]
+    f, forcing_route = FR.read_forcing(cfg, inputs_dir, a.forcing, rain)
+    print(f"forcing: {forcing_route}, rain {rain}")
     dates = pd.DatetimeIndex(f["date"])
-    rain_m = (f["P_era5_mm"] / 1000.0).values
+    rain_m = (f[rain_col] / 1000.0).values
     et_m = (f[cfg.get("evaporation", "E_era5_mm")] / 1000.0).values
     net_m = rain_m - et_m
     et_fn = None if a.et_stress == "none" else lumped.et_factor(*((-0.70, -1.82) if a.et_stress == "natural" else (reg["et_stress_start"], reg["et_stress_end"])))
     has_station_file = (inputs_dir / "stations_daily.csv").exists()
     obs = V.observed_wide(inputs_dir, dates) if has_station_file else pd.DataFrame(index=dates)   # no TMAT: the deficit takes the assumed dz
     khg = IN.load(cfg, res)
-    dr = DEF.khg_deficit(f, obs, khg.area_km2, cfg.get("khg_id", cfg["name"]), cfg.get("deficit"))
+    dr = DEF.khg_deficit(f, obs, khg.area_km2, cfg.get("khg_id", cfg["name"]), cfg.get("deficit"), rain_col)
     pd.DataFrame([dr], columns=DEF.COLUMNS).to_csv(out / "neraca_khg.csv", index=False, float_format="%.3f")
     print(f"deficit {dr['period_start']}..{dr['period_end']}: {dr['deficit_mm']:.0f} mm ({dr['deficit_mm_low']:.0f}-{dr['deficit_mm_high']:.0f}), "
           f"{dr['deficit_m3'] / 1e6:,.0f} million m3 -> neraca_khg.csv"
@@ -85,7 +89,7 @@ def main(argv=None):
     (out / "registry_snapshot.json").write_text(json.dumps(reg.snapshot(), indent=2), encoding="utf-8")
 
     L = [f"# Physical neraca air, {cfg['name']}", "",
-         f"Forcing window `{cfg['forcing_window']}`: {dates[0].date()} to {dates[-1].date()}, {int(np.isfinite(net_m).sum())} days with forcing; mean P - E {np.nanmean(net_m) * 1000:.2f} mm/day "
+         f"Forcing window `{cfg['forcing_window']}`: {dates[0].date()} to {dates[-1].date()}, {int(np.isfinite(net_m).sum())} days with forcing; mean P - E {np.nanmean(net_m) * 1000:.2f} mm/day (rain {rain}) "
          f"(evaporation column `{cfg.get('evaporation', 'E_era5_mm')}`; evaporation stress: {a.et_stress}). Registry snapshot {reg.snapshot()['sha256'][:12]}. No parameter is fitted." + (f" Peat table: {a.peat_table} ({TROPICAL_SETS[a.peat_table]['source']})." if a.peat_table != "urzainki2020" else ""), "",
          f"KHG {khg.area_km2:,.0f} km2 on a {res:.0f} m grid ({int(khg.domain.sum()):,} cells); DTM valid on {100 * khg.notes['dtm_valid_in_domain']:.0f}% of it, "
          f"peat depth on {100 * khg.notes['peat_depth_valid_in_domain']:.0f}% (gaps filled with the median, {khg.notes['peat_depth_median_m']:.1f} m). "

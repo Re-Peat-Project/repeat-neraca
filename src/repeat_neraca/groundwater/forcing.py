@@ -15,6 +15,10 @@ Config block:
       era5: {}                   # optional overrides of the repeat-common ERA5 settings
 
 Both routes give the columns date, window, P_era5_mm, E_era5_mm, E_wapor_mm for the window `forcing_window`.
+
+Rain source (`rain:` in the config, or --rain): `era5` (default) or `pardig`. With `pardig`, a column P_pardig_mm is added: the
+KHG-mean daily PARDIG rain on the same local days (`repeat_common.fetch_pardig`), read from `<inputs_dir>/pardig_daily.csv` when that
+file covers the window, otherwise fetched (Zarr store up to 2025, Earth Engine from 2026) and written there. Evaporation stays ERA5.
 """
 from __future__ import annotations
 
@@ -23,8 +27,36 @@ from pathlib import Path
 import pandas as pd
 
 
-def read_forcing(cfg: dict, inputs_dir: str | Path, mode: str = "auto") -> tuple[pd.DataFrame, str]:
-    """(table of the window `cfg['forcing_window']`, 'file' or 'direct')."""
+RAIN_COLUMNS = {"era5": "P_era5_mm", "pardig": "P_pardig_mm"}
+
+
+def add_pardig(f: pd.DataFrame, cfg: dict, inputs_dir: str | Path) -> pd.DataFrame:
+    """f with P_pardig_mm on the same dates (cached in <inputs_dir>/pardig_daily.csv)."""
+    dates = pd.DatetimeIndex(f["date"])
+    path = Path(inputs_dir) / "pardig_daily.csv"
+    d = pd.read_csv(path, parse_dates=["date"]) if path.exists() else pd.DataFrame(columns=["date", "P_pardig_mm", "frames"])
+    if not set(dates).issubset(set(pd.DatetimeIndex(d["date"]))):
+        import geopandas as gpd
+        from repeat_common import fetch_pardig as FP
+        geom = gpd.read_file(cfg["khg"]).to_crs(4326).geometry.union_all()
+        tz = int((cfg.get("forcing_direct") or {}).get("tz_hours", 7))
+        new = FP.khg_daily(geom, dates.min(), dates.max(), tz)
+        d = pd.concat([d[~pd.DatetimeIndex(d["date"]).isin(new["date"])], new]).sort_values("date")
+        d.to_csv(path, index=False, float_format="%.3f")
+    p = d.set_index(pd.DatetimeIndex(d["date"]))["P_pardig_mm"].astype(float)
+    return f.assign(P_pardig_mm=p.reindex(dates).values)
+
+
+def read_forcing(cfg: dict, inputs_dir: str | Path, mode: str = "auto", rain: str | None = None) -> tuple[pd.DataFrame, str]:
+    """(table of the window `cfg['forcing_window']`, 'file' or 'direct'); with rain `pardig` it also holds P_pardig_mm."""
+    rain = rain or cfg.get("rain", "era5")
+    if rain not in RAIN_COLUMNS:
+        raise ValueError(f"rain must be one of {sorted(RAIN_COLUMNS)} (got {rain})")
+    f, route = _read(cfg, inputs_dir, mode)
+    return (add_pardig(f, cfg, inputs_dir) if rain == "pardig" else f), route
+
+
+def _read(cfg: dict, inputs_dir: str | Path, mode: str) -> tuple[pd.DataFrame, str]:
     if mode not in ("auto", "file", "direct"):
         raise ValueError(f"forcing mode must be auto, file or direct (got {mode})")
     block = cfg.get("forcing_direct")

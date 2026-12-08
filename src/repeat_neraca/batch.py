@@ -1,4 +1,4 @@
-"""Climatic water balance for many KHG in one command: Earth Engine fetch, then `balance`, per KHG.
+"""Climatic water balance for many KHG in one command: rain and ET fetch (Earth Engine, or the open archives with --source open), then `balance`, per KHG.
 
   python -m repeat_neraca.batch --selected                    # the KHG of re-peat/sites/selected_khg.csv
   python -m repeat_neraca.batch --khg 16.02.01 14.10.01       # codes or names from re-peat/sites/khg_registry.csv
@@ -46,7 +46,7 @@ def run_one(khg: str, a, reg: Registry) -> dict:
     if whole and dem:
         raise SystemExit(f"{r['khg_code']}: no sub-KHG units for the {dem} variant (02_delineation/{dem}/); delineate first")
     args = ["--khg", r["khg_code"], "--products", ",".join([a.rain, *a.et]), "--start", a.start, "--end", a.end, "--workers", str(a.workers)]
-    F.main(args + (["--whole-khg"] if whole else []) + (["--dem", dem] if dem else []))
+    F.main(args + (["--whole-khg"] if whole else []) + (["--dem", dem] if dem else []) + ["--source", getattr(a, "source", "gee"), "--chirps-sources", getattr(a, "chirps_sources", "iri,chc")])
     inputs = nr / "inputs" / ("khg_level" if whole else "")
     out = nr / "runs" / ("balance_khg_level" if whole else "balance")
     res = BAL.run(inputs, out, a.rain, a.et, reg)
@@ -73,6 +73,9 @@ def main(argv=None):
     ap.add_argument("--start", default="2018-01-01")
     ap.add_argument("--end", required=True, help="exclusive; the first day after the last complete dekad of every product used")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--source", choices=["gee", "open"], default="gee", help="where rain and ET come from: Earth Engine or the open "
+                    "archives (repeat_common.fetch_open_balance; same inputs)")
+    ap.add_argument("--chirps-sources", default="iri,chc", help="--source open: CHIRPS servers in the order tried (iri, chc)")
     ap.add_argument("--dem", help="DEM variant (lidar, deltadtm, demnas): the units of 02_delineation/<dem>/, results in 03_neraca/<dem>/")
     a = ap.parse_args(argv)
     a.et = [s for s in a.et.split(",") if s]

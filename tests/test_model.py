@@ -192,3 +192,64 @@ def test_screen_drops_fragments_settling_days_and_stuck_runs():
     out, n = FC.screen(pd.Series(v, idx))
     assert n["short_piece"] == 3 and n["settling"] == 7 and n["stuck"] == 8
     assert out.notna().sum() == 33 - 3 - 7 - 8
+
+
+def test_block_on_a_leaky_canal_raises_the_canal_and_never_dries_the_peat():
+    """D29: with canals inside free cells, a block's reach raises the canal level of the exchange (shallower of class and block
+    level) and leaves the cells free. Before D29 the reach cells were pinned at the block level and a block deeper than the class
+    level drained them."""
+    k = small_khg()
+    length = {"primary": np.where(k.canal["primary"], k.dx, 0.0), "secondary": np.zeros(k.shape), "tertiary": np.zeros(k.shape)}
+    table = PeatTable.named("tropical-large")
+    n = 40
+    net = np.full(n, -0.004)
+    reach = np.where(k.canal["primary"], np.nan, np.nan)
+    reach[2:5, 4] = 0.1                                   # block shallower than the class level (0.6 m): raises the canal
+    deep = np.where(k.canal["primary"], np.nan, np.nan)
+    deep[2:5, 4] = 0.9                                    # block deeper than the class level: must change nothing
+    base = SIM.run(k, net, table, SIM.Boundary({"primary": 0.6}, 0.3, leak_length=length))
+    up = SIM.run(k, net, table, SIM.Boundary({"primary": 0.6}, 0.3, leak_length=length, canal_override=reach))
+    dn = SIM.run(k, net, table, SIM.Boundary({"primary": 0.6}, 0.3, leak_length=length, canal_override=deep))
+    assert not up["fixed"].any() and not dn["fixed"].any()                         # the cells stay free
+    assert np.allclose(dn["final_depth_m"], base["final_depth_m"])                 # a deeper block is no block
+    d = up["final_depth_m"] - base["final_depth_m"]                                # depth: negative below ground
+    assert np.nanmin(d) >= -1e-9 and np.nanmax(d) > 0.01                           # wetter near the block, drier nowhere
+    assert d[3, 4] > d[7, 4]                                                       # most at the reach, less down the canal
+
+
+def test_leaky_canals_in_managed_land_drain_at_their_own_level():
+    """D30: with canals inside free cells, --drawdown-managed sets the canal level of the exchange in managed land; outside it the
+    class level stays, and a deeper managed level only dries the land."""
+    k = small_khg()
+    length = {"primary": np.where(k.canal["primary"], k.dx, 0.0), "secondary": np.zeros(k.shape), "tertiary": np.zeros(k.shape)}
+    managed = np.zeros(k.shape, bool)
+    managed[:5] = True
+    b = SIM.Boundary({"primary": 0.3}, 0.3, managed=managed, drawdown_managed={"primary": 0.9}, leak_length=length)
+    lk = b.leak(k, np.zeros(k.shape, bool))
+    on = lk["cells"]
+    assert np.allclose(lk["depth"][on & managed], 0.9) and np.allclose(lk["depth"][on & ~managed], 0.3)
+    table = PeatTable.named("tropical-large")
+    net = np.full(40, -0.004)
+    base = SIM.run(k, net, table, SIM.Boundary({"primary": 0.3}, 0.3, leak_length=length))
+    deep = SIM.run(k, net, table, b)
+    d = deep["final_depth_m"] - base["final_depth_m"]
+    assert np.nanmax(d) <= 1e-9 and np.nanmin(d[managed]) < -0.01                 # drier in managed land, wetter nowhere
+
+
+def test_daily_output_matches_the_run_and_changes_nothing_else():
+    """--save-daily (emulator training data): the daily per-cell water table is the run's own, its last day is the final map, and asking
+    for it leaves every other output unchanged."""
+    k = small_khg()
+    length = {"primary": np.where(k.canal["primary"], k.dx, 0.0), "secondary": np.zeros(k.shape), "tertiary": np.zeros(k.shape)}
+    table = PeatTable.named("tropical-large")
+    net = np.r_[np.full(10, 0.002), np.full(20, -0.004)]
+    b = SIM.Boundary({"primary": 0.6}, 0.3, leak_length=length)
+    plain = SIM.run(k, net, table, b, season_days=np.ones(net.size, bool))
+    daily = SIM.run(k, net, table, b, season_days=np.ones(net.size, bool), daily=True)
+    assert plain["daily_depth_cm"] is None
+    for key in ("final_depth_m", "season_mean_depth_m", "season_days_deeper_0_4"):
+        np.testing.assert_array_equal(plain[key], daily[key])
+    d = daily["daily_depth_cm"]
+    assert d.shape == (net.size, int(k.domain.sum())) and d.dtype == np.int16
+    np.testing.assert_allclose(d[-1], np.round(-100 * daily["final_depth_m"][k.domain]), atol=0.5)
+    np.testing.assert_allclose(d.mean(0) / 100, -daily["season_mean_depth_m"][k.domain], atol=0.006)

@@ -107,11 +107,13 @@ def is_assumed(row) -> bool:
     return isinstance(src, str) and src.startswith("assumed")
 
 
-def khg_deficit(forcing: pd.DataFrame, obs: pd.DataFrame, area_km2: float, khg_id: str, cfg: dict | None = None) -> dict:
+def khg_deficit(forcing: pd.DataFrame, obs: pd.DataFrame, area_km2: float, khg_id: str, cfg: dict | None = None,
+                rain_col: str = "P_era5_mm") -> dict:
     """One row of neraca_khg.csv (see COLUMNS).
 
     forcing: date, P_era5_mm, E_era5_mm, optionally E_wapor_mm. obs: stations in columns, dates in the index, depth in cm (positive down);
     None or an empty frame when the KHG has no TMAT station (then dz = dz_no_obs_cm, see the module notes).
+    rain_col: the rain column (P_era5_mm by default; P_pardig_mm when the config sets `rain: pardig`).
     """
     c = {**DEFAULTS, **(cfg or {})}
     f = forcing.copy()
@@ -119,14 +121,14 @@ def khg_deficit(forcing: pd.DataFrame, obs: pd.DataFrame, area_km2: float, khg_i
     f = f.set_index("date").sort_index()
     year = int(f.index[0].year)
     start = pd.Timestamp(f"{year}-{c['start']}")
-    ok = f["P_era5_mm"].notna() & f["E_era5_mm"].notna()
+    ok = f[rain_col].notna() & f["E_era5_mm"].notna()
     last = f.index[ok & (f.index <= pd.Timestamp(f"{year}-{c['end']}"))].max() if (ok & (f.index >= start)).any() else pd.NaT
     if pd.isna(last) or last <= start:
         raise ValueError(f"no forcing between {start.date()} and {c['end']}: the deficit cannot be computed")
     w = f.loc[start:last]
-    valid = w["P_era5_mm"].notna() & w["E_era5_mm"].notna()
+    valid = w[rain_col].notna() & w["E_era5_mm"].notna()
     wv = w[valid]
-    net = float((wv["P_era5_mm"] - wv["E_era5_mm"]).sum())
+    net = float((wv[rain_col] - wv["E_era5_mm"]).sum())
 
     o = obs.reindex(w.index) if obs is not None else pd.DataFrame(index=w.index)
     readings = bool(o.notna().any().any()) if o.shape[1] else False
@@ -153,10 +155,10 @@ def khg_deficit(forcing: pd.DataFrame, obs: pd.DataFrame, area_km2: float, khg_i
     variants = [_deficit(net, d, s) for s in sys_ for d in (dzs or [dz])]
     wapor_ok = "E_wapor_mm" in w and bool(w["E_wapor_mm"].notna().all()) and bool(valid.all())
     if wapor_ok and c["wapor_bound"]:
-        net_w = float((w["P_era5_mm"] - w["E_wapor_mm"]).sum())
+        net_w = float((w[rain_col] - w["E_wapor_mm"]).sum())
         variants += [_deficit(net_w, d, s) for s in sys_ for d in (dzs or [dz])]
     central = _deficit(net, dz, sy)
-    month_net = (wv["P_era5_mm"] - wv["E_era5_mm"]).groupby(wv.index.month).sum()
+    month_net = (wv[rain_col] - wv["E_era5_mm"]).groupby(wv.index.month).sum()
     return {"khg_id": str(khg_id), "period_start": start.date().isoformat(), "period_end": last.date().isoformat(),
             "n_days": int(valid.sum()), "valid_day_share": float(valid.mean()), "n_stations": int(o.shape[1]) if has_obs else 0,
             "area_km2": float(area_km2), "sy": sy, "net_balance_mm": net, "obs_depth_start_cm": z0, "obs_depth_end_cm": z1,
@@ -164,5 +166,5 @@ def khg_deficit(forcing: pd.DataFrame, obs: pd.DataFrame, area_km2: float, khg_i
             "deficit_mm_high": float(max(variants)), "deficit_m3": central / 1000.0 * area_km2 * 1e6,
             "deficit_months": int((month_net < 0).sum()), "evaporation_source": "ERA5", "e_wapor_covers_period": wapor_ok,
             "water_table_source": "stations" if has_obs else "assumed", "dz_assumed_cm": float("nan") if has_obs else dz,
-            "method": "max(0, -sum(P-E) - Sy*dz_obs); ERA5 P and E; Sy 0.15, band 0.10-0.20" + ("; WaPOR bound" if c["wapor_bound"] else "")
+            "method": f"max(0, -sum(P-E) - Sy*dz_obs); {"PARDIG" if rain_col == "P_pardig_mm" else "ERA5"} P, ERA5 E; Sy 0.15, band 0.10-0.20" + ("; WaPOR bound" if c["wapor_bound"] else "")
                       + ("" if has_obs else f"; no TMAT stations: dz assumed {dz:g} cm, band {band[0]:g}-{band[1]:g} cm{note}")}

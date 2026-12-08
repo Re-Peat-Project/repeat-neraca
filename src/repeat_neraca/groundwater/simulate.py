@@ -14,6 +14,7 @@ Peat base (`peat_base`): no ET is taken from a cell whose water table is below t
 
 Canals narrower than a cell (`leak_length`, D18): the canal cells of the unmanaged land stay free and exchange
 q = LEAK_K (L/dx) max(1, L/dx) T(z) (h_canal - h) with a canal of length L inside the cell, at the class's level below the local surface.
+On a block's reach (`canal_override`) the canal stands at the shallower of the class level and the block level (D29); the cell stays free.
 Canal store (`store`, D19): that level moves. One store per sub-KHG (one for the KHG without units) holds the canal water; each day
     A dy = sum q_exchange + (P - E) A - A max(0, y) / tau
 with A the canal water surface (length x width per class), y the store's level relative to the class levels (the outlet sill), solved
@@ -81,6 +82,11 @@ class Boundary:
             fixed |= m
         if self.canal_override is not None:                                # a block holds the canal water of its reach at the reach's level
             m = np.isfinite(self.canal_override) & khg.domain & ~(khg.boundary & khg.domain)
+            if self.leak_length is not None:
+                # canals inside free cells (D18): the block raises the canal level of the exchange (`leak`), it does not pin the cell.
+                # Pinning a free cell at the block level drained it wherever its water table stood above that level (D29). Cells
+                # already fixed (canals of managed land) keep the higher of the two levels, as below.
+                m = m & fixed
             level = khg.surface - np.nan_to_num(self.canal_override)
             head = np.where(m & fixed & (label == 2), np.maximum(head, level), np.where(m, level, head))   # keep the higher of two levels
             label = np.where(m, 2, label)
@@ -89,7 +95,8 @@ class Boundary:
 
     def leak(self, khg: RealKHG, fixed: np.ndarray) -> dict:
         """Canals narrower than a cell, on cells not fixed (D18): per cell the factor of the exchange, the canal level below the surface
-        (the first class present: primary, secondary, tertiary), and for the store the bed below the surface and the water surface (m2)."""
+        (the first class present: primary, secondary, tertiary; in managed land the class's ``drawdown_managed`` level where given, D30),
+        and for the store the bed below the surface and the water surface (m2)."""
         L, depth = np.zeros(khg.shape), np.full(khg.shape, np.nan)
         bed, area = np.full(khg.shape, np.nan), np.zeros(khg.shape)
         for cls in CLASSES:
@@ -99,11 +106,19 @@ class Boundary:
             ln = self.leak_length[cls]
             first = np.isnan(depth) & (ln > 0)
             L += ln
-            depth = np.where(first, float(dd), depth)
+            lev = np.full(khg.shape, float(dd))
+            if self.managed is not None and self.drawdown_managed is not None and self.drawdown_managed.get(cls) is not None:
+                lev = np.where(self.managed, float(self.drawdown_managed[cls]), lev)
+            depth = np.where(first, lev, depth)
             if self.store is not None:
-                bed = np.where(first, max(float(self.store.bed[cls]), float(dd)), bed)
+                bed = np.where(first, np.maximum(float(self.store.bed[cls]), lev), bed)
                 area += ln * float(self.store.width[cls])
         cells = (L > 0) & khg.domain & ~fixed
+        if self.canal_override is not None:                                # a block's reach: the canal water stands at the shallower of the
+            depth = np.where(cells & np.isfinite(self.canal_override),      # class level and the block level (D29)
+                             np.fmin(depth, self.canal_override), depth)
+            if self.store is not None:
+                bed = np.fmax(bed, depth)
         r = L / khg.dx
         return {"cells": cells, "factor": np.where(cells, LEAK_K * r * np.maximum(1.0, r), 0.0), "depth": np.where(cells, depth, np.nan),
                 "bed": np.where(cells, bed, np.nan), "area": np.where(cells, area, 0.0)}
@@ -127,12 +142,14 @@ def et_share(z: np.ndarray, z_start: float, z_end: float) -> np.ndarray:
 
 def run(khg: RealKHG, net_m_day, table: PeatTable, boundary: Boundary, h0_below_surface: float = 0.0, points=None, keep_days=None,
         log=None, rain_m_day=None, et_m_day=None, et_stress: tuple | None = None, peat_base: bool = False, season_days=None,
-        log_ponding: bool = False, supply_cap_mm: float | None = None, supply_cap_days=None) -> dict:
+        log_ponding: bool = False, supply_cap_mm: float | None = None, supply_cap_days=None, daily: bool = False) -> dict:
     """net_m_day: daily P - ET (m/day). points: (rows, cols) of cells to sample each day. keep_days: bool per day, the days whose mean
     depth map is accumulated (the scoring window). et_stress (z_start, z_end): ET of each cell is scaled by `et_share` of its water table
     on the previous day (needs rain_m_day and et_m_day). supply_cap_mm: water management adds at most this much (mm, per managed cell) over
     the days flagged in supply_cap_days; a cell that has used its budget is no longer topped up and falls with the water table (the last
-    top-up is exact: storage rises by the remaining budget only). Returns daily KHG series, the point series and the maps."""
+    top-up is exact: storage rises by the remaining budget only). daily: also return the water table of every domain cell on every day
+    (``daily_depth_cm``, int16, cm positive down, days x domain cells in row-major order; -32768 on days not solved), the training data of
+    the emulator (docs/emulator.md). Returns daily KHG series, the point series and the maps."""
     net = np.asarray(net_m_day, float)
     if et_stress is not None or peat_base or boundary.store is not None:
         rain, et = np.asarray(rain_m_day, float), np.asarray(et_m_day, float)
@@ -184,6 +201,8 @@ def run(khg: RealKHG, net_m_day, table: PeatTable, boundary: Boundary, h0_below_
     capd = None if supply_cap_mm is None else np.asarray(supply_cap_days, bool)
     used = np.zeros(khg.shape)                                     # supply cap: mm already supplied per cell in the window
     ponded = np.full((T, 2), np.nan) if log_ponding else None      # mm removed as ponding, share of free cells that ponded (last solve of the day)
+    dom = khg.domain
+    daily_cm = np.full((T, int(dom.sum())), -32768, np.int16) if daily else None
     t0 = time.time()
     for t in range(T):
         if not np.isfinite(net[t]):
@@ -245,6 +264,8 @@ def run(khg: RealKHG, net_m_day, table: PeatTable, boundary: Boundary, h0_below_
         series["edge_in_mm"][t] = float(q[src_lab == 1].sum() * mm)
         if pts is not None:
             pts[t] = z[points]
+        if daily_cm is not None:
+            daily_cm[t] = np.clip(np.round(-100.0 * z[dom]), -32767, 32767).astype(np.int16)
         if keep[t]:
             acc += z
             n_acc += 1
@@ -258,7 +279,7 @@ def run(khg: RealKHG, net_m_day, table: PeatTable, boundary: Boundary, h0_below_
             "final_depth_m": np.where(khg.domain, h - khg.surface, np.nan), "fixed": fixed, "label": label, "free": free, "held": held,
             "season_days_deeper_0_4": np.where(khg.domain, s_deep, np.nan), "season_mean_depth_m": np.where(khg.domain, s_depth / max(n_season, 1), np.nan),
             "season_supply_mm": np.where(khg.domain, s_supply, np.nan), "season_n_days": n_season,
-            "seconds": time.time() - t0, "leak": lk, "ponded": ponded,
+            "seconds": time.time() - t0, "leak": lk, "ponded": ponded, "daily_depth_cm": daily_cm,
             "canal_stage": None if st is None else {"store_ids": store_ids, "y_m": stage, "closure_m3": closure, "area_m2": A, "cells": n_cells,
                                                "depth_m": cdepth}}
 
