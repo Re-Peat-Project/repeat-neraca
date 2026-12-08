@@ -1,0 +1,21 @@
+khg,dtm,flown,class,transects,q25_m,median_m,q75_m,control_m,found,chance,cls,zone,site
+14.10.01,DTM_2mFloat.tif,November 2016,"Kanal Primer, inside licences",84,1.053,1.204,1.294,0.074,0.548,0.073,primer,dalam izin,Pulau Padang
+14.10.01,DTM_2mFloat.tif,November 2016,"Kanal Primer, outside licences",332,0.255,0.634,1.297,0.061,0.440,0.073,primer,luar izin,Pulau Padang
+14.10.01,DTM_2mFloat.tif,November 2016,"Kanal Sekunder, inside licences",108,0.131,0.476,1.048,0.083,0.472,0.073,sekunder,dalam izin,Pulau Padang
+14.10.01,DTM_2mFloat.tif,November 2016,"Kanal Sekunder, outside licences",485,0.125,0.306,0.673,0.045,0.437,0.073,sekunder,luar izin,Pulau Padang
+14.10.01,DTM_2mFloat.tif,November 2016,"Kanal Tersier, inside licences",1708,0.111,0.413,0.855,0.075,0.439,0.073,tersier,dalam izin,Pulau Padang
+14.10.01,DTM_2mFloat.tif,November 2016,"Kanal Tersier, outside licences",2056,0.059,0.178,0.393,0.059,0.269,0.073,tersier,luar izin,Pulau Padang
+14.10.03,tbt_2M.tif,unknown,"Kanal Primer, outside licences",162,0.257,1.173,2.569,0.015,0.494,0.073,primer,luar izin,Pulau Tebing Tinggi
+14.10.03,tbt_2M.tif,unknown,"Kanal Sekunder, inside licences",596,0.917,2.143,2.554,0.090,0.750,0.073,sekunder,dalam izin,Pulau Tebing Tinggi
+14.10.03,tbt_2M.tif,unknown,"Kanal Sekunder, outside licences",568,0.368,1.541,2.799,0.034,0.504,0.073,sekunder,luar izin,Pulau Tebing Tinggi
+14.10.03,tbt_2M.tif,unknown,"Kanal Tersier, inside licences",1140,0.629,2.288,2.832,0.063,0.718,0.073,tersier,dalam izin,Pulau Tebing Tinggi
+14.10.03,tbt_2M.tif,unknown,"Kanal Tersier, outside licences",2072,0.189,0.521,1.513,0.030,0.486,0.073,tersier,luar izin,Pulau Tebing Tinggi
+15.05-07-10.01,bhi_2m.tif,unknown,"Kanal Primer, inside licences",80,0.180,0.463,0.858,0.100,0.438,0.073,primer,dalam izin,Mendahara-Batanghari
+15.05-07-10.01,bhi_2m.tif,unknown,"Kanal Primer, outside licences",1160,0.163,0.437,0.751,0.086,0.501,0.073,primer,luar izin,Mendahara-Batanghari
+15.05-07-10.01,bhi_2m.tif,unknown,"Kanal Sekunder, inside licences",780,0.180,0.570,1.191,0.123,0.436,0.073,sekunder,dalam izin,Mendahara-Batanghari
+15.05-07-10.01,bhi_2m.tif,unknown,"Kanal Sekunder, outside licences",1342,0.160,0.417,0.823,0.109,0.449,0.073,sekunder,luar izin,Mendahara-Batanghari
+15.05-07-10.01,bhi_2m.tif,unknown,"Kanal Tersier, inside licences",2400,0.315,0.696,1.026,0.142,0.387,0.073,tersier,dalam izin,Mendahara-Batanghari
+15.05-07-10.01,bhi_2m.tif,unknown,"Kanal Tersier, outside licences",1905,0.156,0.420,0.863,0.129,0.440,0.073,tersier,luar izin,Mendahara-Batanghari
+61.02-08.01,mempawah_2mb.tif,unknown,"Kanal Primer, outside licences",961,0.685,1.103,1.545,0.080,0.544,0.073,primer,luar izin,Mempawah-Peniti
+61.02-08.01,mempawah_2mb.tif,unknown,"Kanal Sekunder, outside licences",2172,0.571,0.958,1.317,0.132,0.664,0.073,sekunder,luar izin,Mempawah-Peniti
+61.02-08.01,mempawah_2mb.tif,unknown,"Kanal Tersier, outside licences",2356,0.303,0.715,1.088,0.150,0.517,0.073,tersier,luar izin,Mempawah-Peniti

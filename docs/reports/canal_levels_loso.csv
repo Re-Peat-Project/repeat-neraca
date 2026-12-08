@@ -1,0 +1,16 @@
+cls,zone,site,observed_m,predicted_m,error_m,within_others_range
+primer,luar izin,Pulau Padang,0.634,0.770,0.136,True
+primer,luar izin,Mendahara-Batanghari,0.437,0.869,0.432,False
+primer,luar izin,Mempawah-Peniti,1.103,0.535,-0.568,False
+primer,dalam izin,Pulau Padang,1.204,0.463,-0.741,False
+primer,dalam izin,Mendahara-Batanghari,0.463,1.204,0.741,False
+sekunder,luar izin,Pulau Padang,0.306,0.688,0.382,False
+sekunder,luar izin,Mendahara-Batanghari,0.417,0.632,0.215,True
+sekunder,luar izin,Mempawah-Peniti,0.958,0.361,-0.597,False
+sekunder,dalam izin,Pulau Padang,0.476,0.570,0.094,False
+sekunder,dalam izin,Mendahara-Batanghari,0.570,0.476,-0.094,False
+tersier,luar izin,Pulau Padang,0.178,0.568,0.390,False
+tersier,luar izin,Mendahara-Batanghari,0.420,0.447,0.027,True
+tersier,luar izin,Mempawah-Peniti,0.715,0.299,-0.416,False
+tersier,dalam izin,Pulau Padang,0.413,0.696,0.283,False
+tersier,dalam izin,Mendahara-Batanghari,0.696,0.413,-0.283,False

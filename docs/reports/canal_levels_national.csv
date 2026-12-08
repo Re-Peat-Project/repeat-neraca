@@ -1,0 +1,7 @@
+cls,zone,from,sites,site_list,dangkal,tengah,dalam,drawdown_dangkal,drawdown_managed_dangkal,drawdown_tengah,drawdown_managed_tengah,drawdown_dalam,drawdown_managed_dalam
+primer,luar izin,luar izin,3,Pulau Padang; Mendahara-Batanghari; Mempawah-Peniti,0.437,0.634,1.103,"primary=0.44,secondary=0.31,tertiary=0.18",,"primary=0.63,secondary=0.42,tertiary=0.42",,"primary=1.10,secondary=0.96,tertiary=0.71",
+primer,dalam izin,dalam izin,2,Pulau Padang; Mendahara-Batanghari,0.463,0.834,1.204,,"primary=0.46,secondary=0.48,tertiary=0.41",,"primary=0.83,secondary=0.52,tertiary=0.55",,"primary=1.20,secondary=0.57,tertiary=0.70"
+sekunder,luar izin,luar izin,3,Pulau Padang; Mendahara-Batanghari; Mempawah-Peniti,0.306,0.417,0.958,"primary=0.44,secondary=0.31,tertiary=0.18",,"primary=0.63,secondary=0.42,tertiary=0.42",,"primary=1.10,secondary=0.96,tertiary=0.71",
+sekunder,dalam izin,dalam izin,2,Pulau Padang; Mendahara-Batanghari,0.476,0.523,0.570,,"primary=0.46,secondary=0.48,tertiary=0.41",,"primary=0.83,secondary=0.52,tertiary=0.55",,"primary=1.20,secondary=0.57,tertiary=0.70"
+tersier,luar izin,luar izin,3,Pulau Padang; Mendahara-Batanghari; Mempawah-Peniti,0.178,0.420,0.715,"primary=0.44,secondary=0.31,tertiary=0.18",,"primary=0.63,secondary=0.42,tertiary=0.42",,"primary=1.10,secondary=0.96,tertiary=0.71",
+tersier,dalam izin,dalam izin,2,Pulau Padang; Mendahara-Batanghari,0.413,0.554,0.696,,"primary=0.46,secondary=0.48,tertiary=0.41",,"primary=0.83,secondary=0.52,tertiary=0.55",,"primary=1.20,secondary=0.57,tertiary=0.70"

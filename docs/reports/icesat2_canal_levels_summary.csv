@@ -1,0 +1,13 @@
+site,cls,crossings,is2_m,is2_wet_m,is2_dry_m,paired,is2_paired_m,lidar_paired_m,lidar_table_m
+Pulau Padang,primer,82,0.728,0.903,0.726,74,0.816,0.881,0.634
+Pulau Padang,sekunder,89,0.920,0.920,0.923,89,0.920,1.085,0.306
+Pulau Padang,tersier,404,0.907,0.995,0.826,403,0.912,0.779,0.178
+Mendahara-Batanghari,primer,823,0.584,0.562,0.605,382,0.647,0.578,0.437
+Mendahara-Batanghari,sekunder,677,0.557,0.506,0.584,477,0.627,0.841,0.417
+Mendahara-Batanghari,tersier,891,0.550,0.516,0.591,589,0.537,0.435,0.420
+Mempawah-Peniti,primer,110,0.576,0.571,0.598,94,0.586,0.811,1.103
+Mempawah-Peniti,sekunder,564,0.635,0.649,0.601,512,0.607,0.797,0.958
+Mempawah-Peniti,tersier,2446,0.718,0.638,0.822,2418,0.718,0.540,0.715
+Pulau Tebing Tinggi,primer,91,0.837,0.716,0.924,76,0.821,1.192,1.173
+Pulau Tebing Tinggi,sekunder,174,1.239,1.189,1.333,174,1.239,1.792,1.541
+Pulau Tebing Tinggi,tersier,558,1.076,1.044,1.133,550,1.079,1.988,0.521
