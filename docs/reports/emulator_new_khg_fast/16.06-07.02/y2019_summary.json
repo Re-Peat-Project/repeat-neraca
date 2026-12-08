@@ -1,0 +1,19 @@
+{
+ "khg": "16.06-07.02_ngirawan_sembilang",
+ "year": 2019,
+ "from": "2019-06-01",
+ "to": "2019-09-30",
+ "res_m": 100,
+ "inputs": "D:\\Github\\_repeat-project\\_khg\\16.06-07.02_ngirawan_sembilang\\03_neraca\\deltadtm\\runs\\model\\inputs_mtengah",
+ "weather": "docs\\reports\\emulator_new_khg_fast\\16.06-07.02\\weather_2019.csv",
+ "seconds": {
+  "inputs": 8.3,
+  "weather": 3.5,
+  "predict_predict": 18.6
+ },
+ "predict": [
+  "without blocks: 122 days, 70807 cells, mean depth 34.4 cm, days deeper than 40 cm 54.5",
+  "with layout D:\\Github\\_repeat-project\\_khg\\16.06-07.02_ngirawan_sembilang\\05_pump\\deltadtm\\ngirawan_sembilang.gpkg: 122 days, 70807 cells, mean depth 34.3 cm, days deeper than 40 cm 54.4",
+  "13 s"
+ ]
+}

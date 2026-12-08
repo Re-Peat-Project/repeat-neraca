@@ -1,0 +1,7 @@
+pair,band,saved_model,saved_emulator,rise_model_cm,rise_emulator_cm,cells
+91.16.10/y2015_elnino_free_mtengah_blk,"(-0.001, 100.0]",52.62,55.48,19.35,19.47,391
+91.16.10/y2015_elnino_free_mtengah_blk,"(100.0, 200.0]",10.68,14.41,4.9,5.65,298
+91.16.10/y2015_elnino_free_mtengah_blk,"(200.0, 500.0]",2.0,2.25,1.26,1.17,1237
+91.16.10/y2015_elnino_free_mtengah_blk,"(500.0, 1000.0]",0.13,0.19,0.1,0.19,1986
+91.16.10/y2015_elnino_free_mtengah_blk,"(1000.0, 2000.0]",0.0,0.0,0.0,0.0,2682
+91.16.10/y2015_elnino_free_mtengah_blk,"(2000.0, 3000.0]",0.0,0.0,0.0,0.0,2022

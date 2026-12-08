@@ -1,0 +1,71 @@
+{
+  "khg": "15.05-07-10.01",
+  "member": "tengah",
+  "train_year": 2019,
+  "test_year": 2017,
+  "checks": {
+    "blocks_2019": {
+      "pair": "15.05-07-10.01/y2019_p90_free_mtengah_base vs 15.05-07-10.01/y2019_p90_free_mtengah_blk",
+      "cells_within_3km": 30000,
+      "changed_canal_cells": 622,
+      "saved_days_model_mean": 1.8792,
+      "saved_days_emulator_mean": 1.3097,
+      "saved_days_corr": 0.8787200016101933,
+      "year": 2019
+    },
+    "blocks_2017": {
+      "pair": "15.05-07-10.01/y2017_median_free_mtengah_base vs 15.05-07-10.01/y2017_median_free_mtengah_blk",
+      "cells_within_3km": 30000,
+      "changed_canal_cells": 622,
+      "saved_days_model_mean": 1.2786333333333333,
+      "saved_days_emulator_mean": 0.9441333333333334,
+      "saved_days_corr": 0.8836456961114227,
+      "year": 2017
+    }
+  },
+  "emulator": {
+    "rows": 1952000,
+    "seconds": 91.0,
+    "importance": {
+      "dist_canal_m": 0.2858,
+      "net_ew30_mm": 0.1268,
+      "surface_above_2km_mean_m": 0.1053,
+      "net_ew10_mm": 0.1051,
+      "dist_edge_m": 0.0646,
+      "canal_m_per_ha_1km": 0.0624,
+      "canal_length_in_cell_m": 0.0421,
+      "peat_depth_m": 0.0366,
+      "height_above_canal_water_m": 0.0287,
+      "net_ew3_mm": 0.0266,
+      "surface_above_khg_p5_m": 0.0247,
+      "p_sum30_mm": 0.0197,
+      "p_sum7_mm": 0.0184,
+      "near_canal_depth_m": 0.0156,
+      "net_ew90_mm": 0.0127,
+      "doy_sin": 0.0108,
+      "net_ew180_mm": 0.0052,
+      "near_canal_class": 0.0029,
+      "et_mean30_mm": 0.0026,
+      "managed": 0.0016,
+      "p_sum90_mm": 0.0011,
+      "net_cum_mm": 0.0008,
+      "doy_cos": 0.0002
+    }
+  },
+  "held_out_units": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    8,
+    11,
+    12,
+    13,
+    16,
+    17,
+    19,
+    21,
+    28
+  ]
+}

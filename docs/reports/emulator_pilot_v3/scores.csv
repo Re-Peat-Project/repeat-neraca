@@ -1,0 +1,7 @@
+run,cells,days,daily_mae_cm,daily_rmse_cm,daily_bias_cm,daily_r2,season_mean_mae_cm,days40_mae,days40_model_mean,days40_emulator_mean,share40_max_abs_err,share40_model_mean,share40_emulator_mean,check
+15.05-07-10.01/y2019_p90_free_mtengah_base,20000,122,3.041,5.149,-0.130,0.950,2.643,5.500,60.294,61.653,0.027,0.494,0.505,same year (other cells)
+15.05-07-10.01/y2019_p90_free_mtengah_blk,20000,122,3.047,5.159,-0.109,0.949,2.647,5.538,59.974,61.377,0.028,0.492,0.503,same year (other cells)
+15.05-07-10.01/y2017_median_free_mtengah_base,20000,122,2.664,4.276,-1.043,0.942,2.421,3.699,17.854,17.341,0.031,0.146,0.142,other year
+15.05-07-10.01/y2017_median_free_mtengah_blk,20000,122,2.665,4.276,-1.019,0.941,2.422,3.649,17.675,17.190,0.030,0.145,0.141,other year
+15.05-07-10.01/y2019_p90_free_mtengah_base,20000,122,3.817,7.287,-0.395,0.899,3.386,6.643,66.022,67.143,0.028,0.541,0.550,"unseen sub-KHG, same year"
+15.05-07-10.01/y2017_median_free_mtengah_base,20000,122,3.260,5.700,-1.324,0.897,3.003,4.442,21.221,20.057,0.051,0.174,0.164,"unseen sub-KHG, other year"

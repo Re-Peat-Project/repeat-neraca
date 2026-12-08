@@ -1,0 +1,7 @@
+pair,band,saved_model,saved_emulator,rise_model_cm,rise_emulator_cm,cells
+15.05-07-10.01/y2015_terburuk_free_mtengah_blk,"(-0.001, 100.0]",40.04,38.96,13.08,12.99,859
+15.05-07-10.01/y2015_terburuk_free_mtengah_blk,"(100.0, 200.0]",7.34,8.41,3.63,3.92,534
+15.05-07-10.01/y2015_terburuk_free_mtengah_blk,"(200.0, 500.0]",1.41,1.32,0.8,0.88,1900
+15.05-07-10.01/y2015_terburuk_free_mtengah_blk,"(500.0, 1000.0]",0.04,0.15,0.03,0.08,3061
+15.05-07-10.01/y2015_terburuk_free_mtengah_blk,"(1000.0, 2000.0]",0.0,0.0,0.0,0.0,11103
+15.05-07-10.01/y2015_terburuk_free_mtengah_blk,"(2000.0, 3000.0]",0.0,0.0,0.0,0.0,10104

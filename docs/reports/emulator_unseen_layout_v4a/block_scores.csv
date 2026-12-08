@@ -1,0 +1,4 @@
+pair,cells_within_3km,changed_canal_cells,saved_days_model_mean,saved_days_emulator_mean,saved_days_corr,rise_corr,method
+16.02.01/y2019_p90_free_mtengah_base vs 16.02.01/y2019_p90_free_mtengah_blkhalf50,6641,217,0.002,0.000,,,effect learner
+15.05-07-10.01/y2019_p90_free_mtengah_base vs 15.05-07-10.01/y2019_p90_free_mtengah_blkhalf50,18153,334,0.119,0.121,0.953,0.993,effect learner
+14.10.01/y2019_p90_free_mtengah_base vs 14.10.01/y2019_p90_free_mtengah_blkhalf50,9227,81,0.004,0.000,,,effect learner

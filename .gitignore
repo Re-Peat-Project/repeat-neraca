@@ -7,3 +7,6 @@ _data/
 cache/
 out_*/
 build/
+
+# prediction cache of scripts/emulator_maps.py (160 MB, regenerable)
+docs/figures/*.pred.npz

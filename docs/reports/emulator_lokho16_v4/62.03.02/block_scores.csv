@@ -1,0 +1,5 @@
+pair,cells_within_3km,changed_canal_cells,saved_days_model_mean,saved_days_emulator_mean,saved_days_corr,rise_corr,method
+62.03.02/y2010_basah_free_mtengah_base vs 62.03.02/y2010_basah_free_mtengah_blk,7569,46,0.381,0.374,0.643,0.961,effect learner
+62.03.02/y2015_elnino_free_mtengah_base vs 62.03.02/y2015_elnino_free_mtengah_blk,7569,46,1.001,1.117,0.917,0.967,effect learner
+62.03.02/y2017_sedang_free_mtengah_base vs 62.03.02/y2017_sedang_free_mtengah_blk,7569,46,0.449,0.492,0.748,0.966,effect learner
+62.03.02/y2019_kering_free_mtengah_base vs 62.03.02/y2019_kering_free_mtengah_blk,7569,46,0.914,0.966,0.908,0.967,effect learner

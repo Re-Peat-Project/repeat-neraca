@@ -1,0 +1,7 @@
+run,cells,days,daily_mae_cm,daily_rmse_cm,daily_bias_cm,daily_r2,season_mean_mae_cm,days40_mae,days40_model_mean,days40_emulator_mean,share40_max_abs_err,share40_model_mean,share40_emulator_mean
+16.02.01/y2015_terburuk_free_mtengah_base,20000,122,5.304,7.974,-3.223,0.880,4.169,5.016,88.062,88.231,0.053,0.722,0.723
+16.02.01/y2015_terburuk_free_mtengah_blk,20000,122,5.303,7.977,-3.155,0.880,4.175,5.090,87.606,87.859,0.053,0.718,0.720
+15.05-07-10.01/y2015_terburuk_free_mtengah_base,20000,122,4.805,7.578,0.045,0.876,3.917,8.444,78.784,81.882,0.093,0.646,0.671
+15.05-07-10.01/y2015_terburuk_free_mtengah_blk,20000,122,4.824,7.605,0.087,0.875,3.935,8.584,78.348,81.622,0.094,0.642,0.669
+14.10.01/y2005_terburuk_free_mtengah_base,20000,242,4.713,7.257,-1.867,0.876,3.647,13.986,57.232,51.941,0.201,0.236,0.215
+14.10.01/y2005_terburuk_free_mtengah_blk,20000,242,4.712,7.254,-1.860,0.875,3.646,13.980,57.085,51.783,0.201,0.236,0.214

@@ -1,0 +1,2 @@
+pair,cells_within_3km,changed_canal_cells,saved_days_model_mean,saved_days_emulator_mean,saved_days_corr,rise_corr,method
+16.06-07.02/y2019_kering_free_mtengah_base vs 16.06-07.02/y2019_kering_free_mtengah_blk,19952,154,0.456,0.452,0.928,0.970,effect learner

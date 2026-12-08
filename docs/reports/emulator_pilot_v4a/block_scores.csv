@@ -1,0 +1,3 @@
+pair,cells_within_3km,changed_canal_cells,saved_days_model_mean,saved_days_emulator_mean,saved_days_corr,rise_corr,method,check
+15.05-07-10.01/y2019_p90_free_mtengah_base vs 15.05-07-10.01/y2019_p90_free_mtengah_blk,26996,622,1.140,1.192,0.969,0.991,effect learner,same year (other cells)
+15.05-07-10.01/y2017_median_free_mtengah_base vs 15.05-07-10.01/y2017_median_free_mtengah_blk,26996,622,0.802,0.887,0.909,0.991,effect learner,other year

@@ -1,0 +1,7 @@
+pair,band,saved_model,saved_emulator,rise_model_cm,rise_emulator_cm,cells
+62.03.02/y2017_sedang_free_mtengah_blk,"(-0.001, 100.0]",21.07,20.95,5.51,5.72,146
+62.03.02/y2017_sedang_free_mtengah_blk,"(100.0, 200.0]",1.58,3.22,0.78,1.13,116
+62.03.02/y2017_sedang_free_mtengah_blk,"(200.0, 500.0]",0.26,0.44,0.17,0.25,521
+62.03.02/y2017_sedang_free_mtengah_blk,"(500.0, 1000.0]",0.0,0.06,0.01,0.08,992
+62.03.02/y2017_sedang_free_mtengah_blk,"(1000.0, 2000.0]",0.0,0.0,0.0,0.0,2676
+62.03.02/y2017_sedang_free_mtengah_blk,"(2000.0, 3000.0]",0.0,0.0,0.0,0.0,3118

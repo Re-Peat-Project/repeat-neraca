@@ -1,0 +1,7 @@
+khg,pair,band,saved_model,saved_emulator,rise_model_cm,rise_emulator_cm,cells
+14.10.01,y2005_terburuk_free_mtengah,"(-0.001, 100.0]",39.91,43.95,10.48,9.21,347
+14.10.01,y2005_terburuk_free_mtengah,"(100.0, 200.0]",12.71,12.39,2.99,3.02,236
+14.10.01,y2005_terburuk_free_mtengah,"(200.0, 500.0]",3.1,1.1,0.8,0.36,1061
+14.10.01,y2005_terburuk_free_mtengah,"(500.0, 1000.0]",0.18,0.2,0.06,0.04,2297
+14.10.01,y2005_terburuk_free_mtengah,"(1000.0, 2000.0]",0.0,0.07,0.0,0.01,5768
+14.10.01,y2005_terburuk_free_mtengah,"(2000.0, 3000.0]",0.0,0.03,0.0,0.0,5824

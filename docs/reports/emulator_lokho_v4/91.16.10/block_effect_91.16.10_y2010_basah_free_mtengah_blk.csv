@@ -1,0 +1,7 @@
+pair,band,saved_model,saved_emulator,rise_model_cm,rise_emulator_cm,cells
+91.16.10/y2010_basah_free_mtengah_blk,"(-0.001, 100.0]",39.49,39.08,14.48,14.12,391
+91.16.10/y2010_basah_free_mtengah_blk,"(100.0, 200.0]",5.59,4.09,1.95,2.11,298
+91.16.10/y2010_basah_free_mtengah_blk,"(200.0, 500.0]",1.36,0.55,0.34,0.35,1237
+91.16.10/y2010_basah_free_mtengah_blk,"(500.0, 1000.0]",0.02,0.02,0.01,0.03,1986
+91.16.10/y2010_basah_free_mtengah_blk,"(1000.0, 2000.0]",0.0,0.0,0.0,0.0,2682
+91.16.10/y2010_basah_free_mtengah_blk,"(2000.0, 3000.0]",0.0,0.0,0.0,0.0,2022
